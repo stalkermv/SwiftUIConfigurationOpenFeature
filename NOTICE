@@ -1,0 +1,12 @@
+SwiftUIConfigurationOpenFeature
+Copyright (c) 2026 Valeriy Malishevskyi
+
+This project uses:
+
+- swift-configuration by Apple Inc.
+  https://github.com/apple/swift-configuration
+  Licensed under Apache License 2.0
+
+- OpenFeature Swift SDK by the OpenFeature project
+  https://github.com/open-feature/swift-sdk
+  Licensed under Apache License 2.0

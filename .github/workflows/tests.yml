@@ -1,0 +1,84 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (macOS, strict concurrency)
+    runs-on: xcode-27
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Resolve dependencies
+        run: swift package resolve
+
+      - name: Build and test with complete strict concurrency checking
+        run: |
+          set -euo pipefail
+          swift build -Xswiftc -strict-concurrency=complete
+          swift test --parallel -Xswiftc -strict-concurrency=complete
+
+  apple-platforms:
+    name: Compile for Apple platforms
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+
+      - name: Resolve dependencies
+        run: swift package resolve
+
+      - name: Build SwiftUIConfigurationOpenFeature for every supported platform
+        run: |
+          set -uo pipefail
+          log="${RUNNER_TEMP:-/tmp}/build.log"
+          build() {
+            xcodebuild build \
+              -scheme SwiftUIConfigurationOpenFeature \
+              -destination "generic/platform=$1" \
+              -derivedDataPath "${RUNNER_TEMP:-/tmp}/derived" \
+              -skipMacroValidation \
+              CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log"
+            return "${PIPESTATUS[0]}"
+          }
+          status=0
+          for platform in iOS macOS tvOS watchOS; do
+            echo "::group::$platform"
+            if ! build "$platform"; then
+              # Some runners come without the device platform that Xcode needs for a
+              # generic destination. Install it and retry; fail on any other error.
+              if grep -q "is not installed" "$log"; then
+                xcodebuild -downloadPlatform "$platform" && build "$platform" || status=1
+              else
+                status=1
+              fi
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"

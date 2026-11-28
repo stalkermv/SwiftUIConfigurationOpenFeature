@@ -14,56 +14,61 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Nothing in this workflow publishes: the package is built and tested, and nothing is uploaded
+# or released.
+env:
+  # Hosted CI tests on the minimum supported Swift 6.2 toolchain.
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
 jobs:
   test:
-    name: Test (macOS, strict concurrency)
-    runs-on: xcode-27
+    name: Test (Swift 6.2, strict concurrency)
+    runs-on: macos-15
     timeout-minutes: 30
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Select Xcode 27.2
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
-
-      - name: Show Swift version
-        run: swift --version
-
-      - name: Resolve dependencies
-        run: swift package resolve
-
-      - name: Build and test with complete strict concurrency checking
+      - name: Record the selected toolchain
         run: |
           set -euo pipefail
-          swift build -Xswiftc -strict-concurrency=complete
-          swift test --parallel -Xswiftc -strict-concurrency=complete
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun swift --version
+          xcrun swiftc -version
 
-  apple-platforms:
-    name: Compile for Apple platforms
+      - name: Resolve, build, and test with strict concurrency
+        run: |
+          set -euo pipefail
+          xcrun swift package resolve
+          xcrun swift build -Xswiftc -strict-concurrency=complete
+          xcrun swift test -Xswiftc -strict-concurrency=complete --parallel
+
+  platforms:
+    name: Build for Apple platforms
+    # Builds every supported platform with the current Xcode, which ships all device SDKs.
     runs-on: xcode-27
     timeout-minutes: 45
-
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Select Xcode 27.2
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Record the selected toolchain
+        run: |
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun swift --version
 
-      - name: Resolve dependencies
-        run: swift package resolve
-
-      - name: Build SwiftUIConfigurationOpenFeature for every supported platform
+      - name: Build every supported platform
         run: |
           set -uo pipefail
+          xcrun swift package resolve
           log="${RUNNER_TEMP:-/tmp}/build.log"
           build() {
             xcodebuild build \
               -scheme SwiftUIConfigurationOpenFeature \
               -destination "generic/platform=$1" \
               -derivedDataPath "${RUNNER_TEMP:-/tmp}/derived" \
-              -skipMacroValidation \
               CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$log"
             return "${PIPESTATUS[0]}"
           }
@@ -71,8 +76,8 @@ jobs:
           for platform in iOS macOS tvOS watchOS; do
             echo "::group::$platform"
             if ! build "$platform"; then
-              # Some runners come without the device platform that Xcode needs for a
-              # generic destination. Install it and retry; fail on any other error.
+              # Some runners come without the device platform that a generic destination
+              # needs. Install it and retry; fail on any other error.
               if grep -q "is not installed" "$log"; then
                 xcodebuild -downloadPlatform "$platform" && build "$platform" || status=1
               else

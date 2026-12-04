@@ -13,6 +13,6 @@ diagnostics only; their values are not encrypted or otherwise protected.
 
 ## Dependencies
 
-This package builds on [SwiftUIConfiguration](https://github.com/stalkermv/SwiftUIConfiguration),
-Apple's [swift-configuration](https://github.com/apple/swift-configuration), and the [OpenFeature Swift SDK](https://github.com/open-feature/swift-sdk). Check their
-security policies too.
+This package builds on Apple's [swift-configuration](https://github.com/apple/swift-configuration)
+and the [OpenFeature Swift SDK](https://github.com/open-feature/swift-sdk). Check their security
+policies too.

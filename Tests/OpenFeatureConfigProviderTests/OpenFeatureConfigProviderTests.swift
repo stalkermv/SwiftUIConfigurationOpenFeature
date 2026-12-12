@@ -27,7 +27,7 @@ struct OpenFeatureConfigProviderTests {
     // MARK: - Scalars and Key Metadata
 
     @Test("String value evaluation, dotted keys, and secrecy")
-    func testStringEvaluation() async throws {
+    func stringEvaluation() async throws {
         let (_, fake, provider) = await createTestEnvironment(secretKeys: ["app.title", "app.secret"])
 
         fake.setValue(.string("My App"), forKey: "app.title")
@@ -55,7 +55,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Boolean value evaluation")
-    func testBooleanEvaluation() async throws {
+    func booleanEvaluation() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.boolean(true), forKey: "features.new_ui")
@@ -68,7 +68,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Integer value evaluation with bounds checking")
-    func testIntegerEvaluation() async throws {
+    func integerEvaluation() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.integer(42), forKey: "limits.max_retries")
@@ -77,7 +77,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Double value evaluation and non-finite rejection")
-    func testDoubleEvaluation() async throws {
+    func doubleEvaluation() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.double(3.14159), forKey: "math.pi")
@@ -105,7 +105,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("fetchValue performs same evaluation as value")
-    func testFetchValue() async throws {
+    func fetchValueEvaluation() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("async-result"), forKey: "test.key")
@@ -118,7 +118,7 @@ struct OpenFeatureConfigProviderTests {
     // MARK: - Arrays and Failure Modes
 
     @Test("Homogeneous array conversions")
-    func testHomogeneousArrays() async throws {
+    func homogeneousArrays() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         // String array
@@ -163,7 +163,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Double array non-finite value rejection")
-    func testDoubleArrayNonFiniteRejection() async throws {
+    func doubleArrayNonFiniteRejection() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.list([.double(1.0), .double(.nan)]), forKey: "arrays.nan_doubles")
@@ -177,7 +177,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Unsupported byte types")
-    func testUnsupportedByteTypes() async throws {
+    func unsupportedByteTypes() async throws {
         let (_, _, provider) = await createTestEnvironment()
 
         #expect(throws: OpenFeatureConfigProviderError.unsupportedType(
@@ -196,7 +196,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Pinned type failure labels: mixedList, date, structure, scalarListMismatch, null")
-    func testPinnedFailureLabels() async throws {
+    func pinnedFailureLabels() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         // Mixed list
@@ -261,7 +261,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("flagNotFound returns nil LookupResult")
-    func testFlagNotFound() async throws {
+    func flagNotFound() async throws {
         let (_, _, provider) = await createTestEnvironment()
 
         let result = try provider.value(forKey: AbsoluteConfigKey(["missing", "flag"]), type: .string)
@@ -274,7 +274,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("Evaluation errors throw evaluationFailed")
-    func testEvaluationErrors() async throws {
+    func evaluationErrors() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(
@@ -324,7 +324,7 @@ struct OpenFeatureConfigProviderTests {
     // MARK: - Snapshots
 
     @Test("Snapshots are unsupported")
-    func testSnapshotsUnsupported() async throws {
+    func snapshotsUnsupported() async throws {
         let (_, _, provider) = await createTestEnvironment()
 
         let snapshot = provider.snapshot()
@@ -344,7 +344,7 @@ struct OpenFeatureConfigProviderTests {
     // MARK: - Context Ownership
 
     @Test("Context ownership and non-interference")
-    func testContextOwnership() async throws {
+    func contextOwnership() async throws {
         let (api, fake, provider) = await createTestEnvironment()
 
         let context = ImmutableContext(targetingKey: "user-123", structure: ImmutableStructure(attributes: ["role": .string("admin")]))
@@ -359,7 +359,7 @@ struct OpenFeatureConfigProviderTests {
     // MARK: - Reactive Watch
 
     @Test("watchValue emits initial value immediately and receives updates")
-    func testWatchValueLifecycle() async throws {
+    func watchValueLifecycle() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("initial-value"), forKey: "config.dynamic")
@@ -398,7 +398,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("watchValue failure recovery")
-    func testWatchValueFailureRecovery() async throws {
+    func watchValueFailureRecovery() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("v1"), forKey: "app.state")
@@ -457,7 +457,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("watchValue propagates handler thrown errors")
-    func testWatchValueHandlerErrorPropagation() async throws {
+    func watchValueHandlerErrorPropagation() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("hello"), forKey: "key")
@@ -474,7 +474,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("watchValue bounded bufferingNewest(1) drops stale unconsumed updates in favor of newest")
-    func testWatchValueBoundedBufferNewestWins() async throws {
+    func watchValueBoundedBufferNewestWins() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("initial"), forKey: "buffered.key")
@@ -497,6 +497,14 @@ struct OpenFeatureConfigProviderTests {
             fake.setValue(.string("update-3"), forKey: "buffered.key")
             fake.emitConfigurationChanged(flagsChanged: ["buffered.key"])
 
+            // Events arrive asynchronously, so wait until all three were evaluated.
+            for _ in 0..<1_000 where fake.stringEvaluationCount < 4 {
+                try await Task.sleep(for: .milliseconds(1))
+            }
+            try #require(fake.stringEvaluationCount == 4)
+            // The last result is buffered right after its evaluation returns.
+            try await Task.sleep(for: .milliseconds(50))
+
             // 3. Now consume the next element - with bufferingNewest(1), the latest update ("update-3") wins
             let next = try await iterator.next()
             #expect(try next?.get().value?.content == .string("update-3"))
@@ -504,7 +512,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("watchValue cleans up subscription on normal handler completion")
-    func testWatchValueNormalCompletionTeardown() async throws {
+    func watchValueNormalCompletionTeardown() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("v1"), forKey: "exit.key")
@@ -524,7 +532,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("watchValue cleans up subscription when handler throws error")
-    func testWatchValueThrowingHandlerTeardown() async throws {
+    func watchValueThrowingHandlerTeardown() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("v1"), forKey: "throw.key")
@@ -548,7 +556,7 @@ struct OpenFeatureConfigProviderTests {
     }
 
     @Test("watchValue clean teardown on task cancellation")
-    func testWatchValueTaskCancellation() async throws {
+    func watchValueTaskCancellation() async throws {
         let (_, fake, provider) = await createTestEnvironment()
 
         fake.setValue(.string("v1"), forKey: "cancel.key")

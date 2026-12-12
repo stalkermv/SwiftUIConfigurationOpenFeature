@@ -16,15 +16,14 @@ let package = Package(
         ),
     ],
     dependencies: [
-        // Follows the 0.1 branch until SwiftUIConfiguration 0.1.0 is tagged.
-        .package(url: "https://github.com/stalkermv/SwiftUIConfiguration.git", branch: "0.1"),
+        .package(url: "https://github.com/apple/swift-configuration.git", from: "1.2.1"),
         .package(url: "https://github.com/open-feature/swift-sdk.git", from: "0.7.0"),
     ],
     targets: [
         .target(
             name: "OpenFeatureConfigProvider",
             dependencies: [
-                .product(name: "SwiftUIConfiguration", package: "SwiftUIConfiguration"),
+                .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "OpenFeature", package: "swift-sdk"),
             ]
         ),
@@ -32,6 +31,7 @@ let package = Package(
             name: "OpenFeatureConfigProviderTests",
             dependencies: [
                 "OpenFeatureConfigProvider",
+                .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "OpenFeature", package: "swift-sdk"),
             ]
         ),

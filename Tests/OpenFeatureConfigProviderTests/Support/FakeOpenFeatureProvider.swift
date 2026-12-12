@@ -26,6 +26,13 @@ final class FakeOpenFeatureProvider: FeatureProvider, @unchecked Sendable {
     private var storedCancelCount = 0
     private var storedTotalSubscriberCount = 0
     private var storedStatus: ProviderStatus = .notReady
+    private var storedStringEvaluationCount = 0
+
+    var stringEvaluationCount: Int {
+        lock.withLock {
+            storedStringEvaluationCount
+        }
+    }
 
     var status: ProviderStatus {
         lock.withLock {
@@ -191,6 +198,7 @@ final class FakeOpenFeatureProvider: FeatureProvider, @unchecked Sendable {
     ) throws -> ProviderEvaluation<String> {
         lock.withLock {
             storedLastContext = context
+            storedStringEvaluationCount += 1
 
             if let errorCode = errorCodes[key] {
                 return ProviderEvaluation(

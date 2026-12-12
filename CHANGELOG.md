@@ -13,3 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `watchValue` with an immediate initial value and updates filtered by changed flag keys.
 - `secretKeys` to mark values as secret for diagnostics.
 - Support for iOS 18, macOS 15, tvOS 18 and watchOS 11.
+
+### Changed
+- Depends on Apple's swift-configuration (1.2.1 or newer) directly instead of SwiftUIConfiguration,
+  so the provider works with any `ConfigReader` and no longer waits for a SwiftUIConfiguration
+  release.

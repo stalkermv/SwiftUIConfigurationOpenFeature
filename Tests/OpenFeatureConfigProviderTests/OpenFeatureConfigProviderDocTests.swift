@@ -1,7 +1,6 @@
 import Configuration
 import OpenFeature
 import OpenFeatureConfigProvider
-import SwiftUIConfiguration
 import Testing
 
 @Suite("Public Boundary and Doc Fixture Tests")

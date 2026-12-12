@@ -2,35 +2,31 @@
 
 [![Tests](https://github.com/stalkermv/SwiftUIConfigurationOpenFeature/actions/workflows/tests.yml/badge.svg)](https://github.com/stalkermv/SwiftUIConfigurationOpenFeature/actions/workflows/tests.yml)
 
-An [OpenFeature](https://openfeature.dev) provider adapter for `SwiftUIConfiguration` and Apple's `ConfigProvider` protocol.
-
-`SwiftUIConfigurationOpenFeature` allows applications to configure OpenFeature providers at their architectural boundary while exposing feature values to views and domain models through standard, vendor-neutral `ConfigReader` and `ConfigProvider` APIs.
+An [OpenFeature](https://openfeature.dev) adapter for Apple's [swift-configuration](https://github.com/apple/swift-configuration). `OpenFeatureConfigProvider` is a `ConfigProvider`, so OpenFeature flags can be read through any `ConfigReader`. In a SwiftUI app, pair it with [SwiftUIConfiguration](https://github.com/stalkermv/SwiftUIConfiguration) to read the flags in views with `@Configuration`.
 
 ## Installation
 
-Add both packages to your `Package.swift`:
+Add the package to your `Package.swift`:
 
 ```swift
 // swift-tools-version: 6.2
 dependencies: [
-    .package(url: "https://github.com/stalkermv/SwiftUIConfiguration.git", from: "0.1.0"),
     .package(url: "https://github.com/stalkermv/SwiftUIConfigurationOpenFeature.git", from: "0.1.0"),
 ]
 ```
 
-Then add the products to your target:
+Then add the product to your target:
 
 ```swift
 .target(
     name: "MyApp",
     dependencies: [
-        .product(name: "SwiftUIConfiguration", package: "SwiftUIConfiguration"),
         .product(name: "OpenFeatureConfigProvider", package: "SwiftUIConfigurationOpenFeature"),
     ]
 )
 ```
 
-The adapter depends on the [OpenFeature Swift SDK](https://github.com/open-feature/swift-sdk) 0.7.0 or newer.
+The adapter depends on swift-configuration 1.2.1 or newer and the [OpenFeature Swift SDK](https://github.com/open-feature/swift-sdk) 0.7.0 or newer. Add [SwiftUIConfiguration](https://github.com/stalkermv/SwiftUIConfiguration) as well if you want to read the values in SwiftUI views.
 
 ## Platform Matrix
 
@@ -49,9 +45,9 @@ The adapter depends on the [OpenFeature Swift SDK](https://github.com/open-featu
 The host application owns provider registration, initialization, and evaluation context management:
 
 ```swift
+import Configuration
 import OpenFeature
 import OpenFeatureConfigProvider
-import SwiftUIConfiguration
 
 // 1. Initialize OpenFeature provider
 let myProvider = MyCustomFeatureProvider()
@@ -72,6 +68,22 @@ let configProvider = OpenFeatureConfigProvider(
 
 // 4. Create the configuration reader
 let reader = ConfigReader(provider: configProvider)
+```
+
+### 2. Read values in SwiftUI views
+
+With [SwiftUIConfiguration](https://github.com/stalkermv/SwiftUIConfiguration), wrap the reader in a `ConfigurationReaderReference` and declare the flags as entries:
+
+```swift
+import SwiftUIConfiguration
+
+extension ConfigurationValues {
+    @ConfigurationEntry
+    var newCheckout: ConfigurationKey<Bool> = .init("feature.newCheckout", default: false)
+}
+
+ContentView()
+    .configurationReader(ConfigurationReaderReference(reader))
 ```
 
 ## Value Conversion Contract
@@ -147,7 +159,9 @@ OpenFeature does not provide multi-key flag enumeration or atomic snapshotting p
 ## Requirements
 
 - Swift 6.2 or newer (Xcode 26.2 or newer)
-- iOS 18, macOS 15, tvOS 18, watchOS 11
+- iOS 18, macOS 15, tvOS 18, watchOS 11 (no visionOS, see the platform matrix)
+- [swift-configuration](https://github.com/apple/swift-configuration) 1.2.1 or newer
+- [OpenFeature Swift SDK](https://github.com/open-feature/swift-sdk) 0.7.0 or newer
 
 ## License
 
